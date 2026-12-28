@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#060a12">
+<meta name="description" content="SPIN·LAB 自旋电子学交互指南：从电子自旋、巨磁阻与磁隧道结，到 MRAM 与自旋轨道器件，在浏览器中亲手玩转自旋。">
+<title>SPIN·LAB — 自旋电子学交互指南</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#060a12;--bg-soft:#0a101c;--panel:#0d1524;--panel-2:#111c30;--panel-3:#16243c;
+  --line:rgba(155,190,235,.14);--line-strong:rgba(155,190,235,.28);
+  --text:#edf4ff;--muted:#9aaac5;--dim:#6f809c;
+  --cyan:#3cead8;--cyan-soft:rgba(60,234,216,.12);--pink:#ff5d8f;--pink-soft:rgba(255,93,143,.13);
+  --amber:#ffc15e;--blue:#69a7ff;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --radius:20px;--max:1240px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.75;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(60,234,216,.25);color:#fff}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+button{cursor:pointer}
+img,svg,canvas{display:block;max-width:100%}
+.container{width:min(var(--max),calc(100% - 48px));margin:0 auto}
+.mono{font-family:var(--mono)}
+.cyan{color:var(--cyan)}.pink{color:var(--pink)}.amber{color:var(--amber)}.muted{color:var(--muted)}
+
+/* 背景纹理 */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:linear-gradient(rgba(120,165,225,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(120,165,225,.035) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 20%,transparent 85%)}
+.glow-orb{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:-1;opacity:.16}
+.glow-a{width:460px;height:460px;background:var(--cyan);top:-140px;right:-100px}
+.glow-b{width:380px;height:380px;background:var(--pink);top:520px;left:-180px;opacity:.10}
+
+/* 顶栏 */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;height:72px;border-bottom:1px solid transparent;transition:.3s}
+.topbar.scrolled{background:rgba(6,10,18,.82);backdrop-filter:blur(18px);border-color:var(--line)}
+.topbar-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.04em}
+.brand-mark{width:36px;height:36px;flex:none}
+.brand-name{font-family:var(--mono);font-size:17px;letter-spacing:.08em}
+.brand-sub{font-size:12px;color:var(--muted);font-weight:400;border-left:1px solid var(--line-strong);padding-left:12px;margin-left:2px}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-links a{font-size:14px;color:var(--muted);padding:8px 13px;border-radius:10px;transition:.2s}
+.nav-links a:hover,.nav-links a.active{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;color:#041312;background:var(--cyan);transition:.2s;white-space:nowrap}
+.nav-cta:hover{box-shadow:0 0 26px rgba(60,234,216,.35);transform:translateY(-1px)}
+.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);align-items:center;justify-content:center}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));z-index:110}
+
+/* 通用组件 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid transparent;transition:.22s}
+.btn-primary{background:var(--cyan);color:#041513}
+.btn-primary:hover{box-shadow:0 8px 30px rgba(60,234,216,.25);transform:translateY(-2px)}
+.btn-ghost{background:rgba(255,255,255,.03);border-color:var(--line-strong);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.07);border-color:rgba(60,234,216,.45)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px}
+.eyebrow::before{content:"";width:24px;height:1px;background:var(--cyan)}
+.section{padding:104px 0;position:relative}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-bottom:48px}
+.section-head h2{font-size:clamp(28px,3.6vw,44px);line-height:1.25;letter-spacing:-.01em;font-weight:700}
+.section-head p{max-width:520px;color:var(--muted);font-size:15px}
+.card{background:linear-gradient(160deg,rgba(19,30,50,.88),rgba(11,18,31,.92));border:1px solid var(--line);border-radius:var(--radius);position:relative}
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:99px;border:1px solid var(--line-strong);color:var(--muted);letter-spacing:.03em}
+.tag.live{border-color:rgba(60,234,216,.35);color:var(--cyan);background:var(--cyan-soft)}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);display:inline-block}
+.hr-line{height:1px;background:var(--line)}
+
+/* Hero */
+.hero{padding:146px 0 72px;position:relative;min-height:92vh;display:flex;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center}
+.hero h1{font-size:clamp(42px,5.8vw,76px);line-height:1.12;letter-spacing:-.03em;font-weight:700;margin:8px 0 24px}
+.hero h1 .spin-word{font-family:var(--serif);font-weight:900;background:linear-gradient(100deg,var(--cyan) 10%,#8ff7ec 50%,var(--pink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 2px}
+.hero-lead{font-size:18px;color:var(--muted);max-width:580px;line-height:1.85;margin-bottom:32px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:42px}
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);max-width:600px;border-top:1px solid var(--line);padding-top:24px;gap:20px}
+.hero-stat b{display:block;font-family:var(--mono);font-size:24px;font-weight:600;color:var(--text)}
+.hero-stat span{font-size:12px;color:var(--dim)}
+.bloch-card{padding:20px 20px 18px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.35)}
+.instrument-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.instrument-bar .mono{font-size:11px;letter-spacing:.1em;color:var(--cyan)}
+#blochCanvas{width:100%;height:390px;cursor:grab;touch-action:none}
+#blochCanvas:active{cursor:grabbing}
+.bloch-controls{padding:14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.slider-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:8px;color:var(--muted)}
+.slider-row b{font-family:var(--mono);color:var(--cyan);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--cyan);height:5px;cursor:pointer}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:7px 12px;font-size:12px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);transition:.2s}
+.chip:hover{color:var(--text);border-color:var(--line-strong)}
+.chip.active{background:var(--cyan-soft);border-color:rgba(60,234,216,.45);color:var(--cyan)}
+.bloch-readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.bloch-readouts div{background:rgba(0,0,0,.22);border-radius:9px;padding:7px 4px}
+.bloch-readouts small{display:block;font-size:11px;color:var(--dim)}
+.bloch-readouts b{font-family:var(--mono);font-size:13px;color:var(--text);font-weight:500}
+
+/* 基础概念 */
+.basics-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:28px;align-items:stretch}
+.prose-card{padding:36px}
+.prose-card h3{font-size:24px;margin-bottom:16px;line-height:1.4}
+.prose-card p{color:var(--muted);margin-bottom:16px;font-size:15px}
+.formula-box{margin:22px 0;padding:18px 20px;border-left:3px solid var(--cyan);background:rgba(60,234,216,.05);border-radius:0 12px 12px 0;font-family:var(--mono);font-size:14px;color:#d7fff9;overflow-x:auto}
+.formula-box small{display:block;font-family:var(--sans);color:var(--muted);margin-top:6px;font-size:12px}
+.callout-note{display:flex;gap:12px;padding:14px 16px;background:rgba(255,193,94,.07);border:1px solid rgba(255,193,94,.2);border-radius:12px;color:#f5d59b;font-size:13px;line-height:1.65}
+.sg-card{padding:28px;display:flex;flex-direction:column}
+.sg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px}
+.sg-head h3{font-size:18px}
+#sgSvg{width:100%;height:auto;background:radial-gradient(circle at 50% 50%,rgba(60,234,216,.05),transparent 70%);border-radius:14px}
+.sg-controls{margin-top:auto;padding-top:14px}
+.triple-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:24px}
+.mini-card{padding:26px}
+.mini-card .icon-badge{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;font-family:var(--mono);font-weight:600}
+.mini-card h4{font-size:18px;margin-bottom:8px}
+.mini-card p{font-size:14px;color:var(--muted)}
+
+/* 核心效应 */
+.effect-shell{display:grid;grid-template-columns:310px 1fr;gap:24px}
+.effect-tabs{display:flex;flex-direction:column;gap:10px}
+.effect-tab{text-align:left;padding:20px 20px;border-radius:16px;border:1px solid var(--line);background:rgba(14,22,37,.75);color:var(--text);transition:.2s;position:relative}
+.effect-tab .num{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.1em}
+.effect-tab strong{display:block;font-size:17px;margin:4px 0 3px}
+.effect-tab small{font-size:12px;color:var(--muted)}
+.effect-tab.active{background:linear-gradient(120deg,rgba(60,234,216,.14),rgba(17,28,48,.95));border-color:rgba(60,234,216,.5);box-shadow:inset 3px 0 0 var(--cyan)}
+.effect-tab.active .num{color:var(--cyan)}
+.effect-stage{padding:34px;min-height:570px}
+.effect-panel[hidden]{display:none}
+.effect-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.effect-panel-head h3{font-size:26px;line-height:1.35}
+.effect-panel-head p{color:var(--muted);font-size:14px;max-width:560px}
+.diagram-wrap{background:radial-gradient(circle at 50% 45%,rgba(60,234,216,.06),transparent 70%),#080e19;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:22px;overflow:hidden}
+.diagram-wrap svg{width:100%;height:auto}
+.effect-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.fact-box{padding:14px 16px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:12px}
+.fact-box small{display:block;color:var(--dim);font-size:11px;margin-bottom:3px}
+.fact-box b{font-size:14px;color:var(--text);font-weight:600}
+.effect-explain{font-size:14px;color:var(--muted);line-height:1.85}
+.flow-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* 交互实验室 */
+.lab-section{background:linear-gradient(180deg,transparent,rgba(15,26,44,.55) 20%,rgba(15,26,44,.55) 80%,transparent)}
+.lab-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:26px;align-items:start}
+.lab-viewport{padding:22px;overflow:hidden}
+#mtjCanvas{width:100%;height:400px}
+.curve-box{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#080e19}
+.curve-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+#mrCurve{width:100%;height:auto}
+.lab-controls{padding:28px}
+.lab-controls h3{font-size:20px;margin-bottom:4px}
+.lab-controls > p{font-size:13px;color:var(--muted);margin-bottom:24px}
+.control-block{margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.control-block:last-of-type{border-bottom:none;margin-bottom:14px;padding-bottom:0}
+.range-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:4px}
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.metric-card{padding:14px;border-radius:13px;background:#080e19;border:1px solid var(--line)}
+.metric-card small{display:block;font-size:11px;color:var(--dim)}
+.metric-card b{font-family:var(--mono);font-size:21px;font-weight:600;color:var(--cyan)}
+.metric-card.alt b{color:var(--pink)}
+.model-note{font-size:12px;color:var(--dim);line-height:1.65;margin-top:14px}
+.status-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px;border-radius:99px;background:var(--cyan-soft);color:var(--cyan)}
+.status-pill.ap{background:var(--pink-soft);color:var(--pink)}
+
+/* 应用与 MRAM */
+.apps-layout{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:stretch}
+.mram-card{padding:30px}
+.mram-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
+.mram-top h3{font-size:22px}
+.mram-workbench{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.mram-array{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:16px;background:#080e19;border:1px solid var(--line);border-radius:16px}
+.mram-cell{aspect-ratio:1;border-radius:11px;border:1px solid rgba(60,234,216,.25);background:rgba(60,234,216,.1);color:var(--cyan);font-family:var(--mono);font-size:20px;font-weight:600;transition:.2s;position:relative}
+.mram-cell small{position:absolute;bottom:4px;right:6px;font-size:8px;opacity:.55}
+.mram-cell.one{border-color:rgba(255,93,143,.28);background:rgba(255,93,143,.12);color:var(--pink)}
+.mram-cell.selected{outline:2px solid #fff;outline-offset:2px;transform:scale(1.05)}
+.mram-cell.writing{animation:writePulse .55s ease}
+@keyframes writePulse{0%{box-shadow:0 0 0 0 rgba(255,193,94,.8)}100%{box-shadow:0 0 0 22px rgba(255,193,94,0)}}
+.mram-info{font-size:13px;color:var(--muted)}
+.mram-readout{background:#080e19;border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 16px}
+.mram-readout div{display:flex;justify-content:space-between;margin:4px 0}
+.mram-readout b{font-family:var(--mono);color:var(--text);font-weight:500}
+.app-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.app-card{padding:24px;display:flex;flex-direction:column}
+.app-card h4{font-size:17px;margin:12px 0 8px}
+.app-card p{font-size:13px;color:var(--muted);flex:1}
+.maturity{font-size:11px;font-family:var(--mono);padding:3px 8px;border-radius:6px;width:fit-content}
+.m1{background:rgba(60,234,216,.12);color:var(--cyan)}
+.m2{background:rgba(255,193,94,.12);color:var(--amber)}
+.m3{background:rgba(105,167,255,.13);color:var(--blue)}
+
+/* 时间轴 */
+.filter-bar{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:34px}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tl-item{padding:24px;transition:.25s}
+.tl-item:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.tl-item[hidden]{display:none}
+.tl-year{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--cyan);margin-bottom:8px}
+.tl-item h4{font-size:16px;margin-bottom:8px}
+.tl-item p{font-size:13px;color:var(--muted)}
+.tl-cat{font-size:11px;color:var(--dim);font-family:var(--mono)}
+
+/* FAQ / 术语 */
+.faq-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
+.faq-item{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:12px;overflow:hidden}
+.faq-item summary{list-style:none;cursor:pointer;padding:19px 22px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";font-family:var(--mono);font-size:20px;color:var(--cyan);font-weight:400;transition:.2s}
+.faq-item[open] summary::after{transform:rotate(45deg)}
+.faq-item .faq-body{padding:0 22px 20px;color:var(--muted);font-size:14px;line-height:1.85}
+.glossary-card{padding:28px}
+.glossary-card h3{font-size:20px;margin-bottom:18px}
+.gloss-item{padding:13px 0;border-bottom:1px solid var(--line)}
+.gloss-item:last-child{border-bottom:none}
+.gloss-item b{font-family:var(--mono);font-size:13px;color:var(--cyan);font-weight:500}
+.gloss-item p{font-size:13px;color:var(--muted);margin-top:3px}
+.refs-box{margin-top:26px;padding:26px 28px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:center}
+.refs-links{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px}
+.refs-links a{color:var(--muted);border-bottom:1px dashed rgba(154,170,197,.4);padding-bottom:2px}
+.refs-links a:hover{color:var(--cyan);border-color:var(--cyan)}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding:40px 0 52px;color:var(--dim);font-size:13px}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.toast{position:fixed;bottom:28px;left:50%;transform:translate(-50%,20px);background:#132238;border:1px solid rgba(60,234,216,.45);color:var(--text);padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:1024px){
+  .nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:68px;left:20px;right:20px;flex-direction:column;background:rgba(11,18,31,.98);border:1px solid var(--line-strong);border-radius:16px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .nav-links.open a{padding:11px 14px}.menu-btn{display:flex}
+  .hero-grid,.basics-grid,.lab-grid,.apps-layout,.faq-layout{grid-template-columns:1fr}
+  .hero{padding-top:120px}.hero-grid{gap:34px}
+  .effect-shell{grid-template-columns:1fr}.effect-tabs{display:grid;grid-template-columns:repeat(2,1fr)}
+  .timeline{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:680px){
+  .container{width:calc(100% - 32px)}
+  .brand-sub,.nav-cta{display:none}
+  .section{padding:74px 0}.section-head{flex-direction:column;align-items:flex-start;gap:16px;margin-bottom:30px}
+  .hero-stats{gap:10px}.hero-stat b{font-size:20px}
+  #blochCanvas{height:320px}.prose-card,.sg-card,.effect-stage,.lab-viewport,.lab-controls,.mram-card{padding:20px}
+  .triple-cards,.effect-facts,.mram-workbench,.app-cards,.timeline{grid-template-columns:1fr}
+  .effect-tabs{grid-template-columns:1fr 1fr}.effect-tab{padding:14px}
+  .mram-workbench{gap:16px}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3cead8"/></marker>
+    <marker id="arrPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5d8f"/></marker>
+  </defs>
+</svg>
+<div class="glow-orb glow-a"></div><div class="glow-orb glow-b"></div>
+<div class="progress" id="progress"></div>
+
+<header class="topbar" id="topbar">
+  <div class="container topbar-inner">
+    <a href="#top" class="brand" aria-label="SPIN LAB 首页">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" stroke="#3cead8" stroke-opacity=".4" stroke-width="1.5"/>
+        <ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(-30 20 20)" stroke="#3cead8" stroke-width="1.5"/>
+        <circle cx="20" cy="20" r="4" fill="#ff5d8f"/>
+        <path d="M20 24V7M20 7l-4 5M20 7l4 5" stroke="#3cead8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">SPIN·LAB</span><span class="brand-sub">自旋电子学</span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="主导航">
+      <a href="#basics">认识自旋</a>
+      <a href="#effects">核心效应</a>
+      <a href="#lab">交互实验室</a>
+      <a href="#apps">器件与应用</a>
+      <a href="#timeline">发展脉络</a>
+      <a href="#faq">问答百科</a>
+    </nav>
+    <a href="#lab" class="nav-cta">进入实验室 ↗</a>
+    <button class="menu-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main id="top">
+<!-- ===== Hero 首屏 ===== -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow">Quantum Spintronics · 交互科普</div>
+      <h1>不只用电荷，<br>还要用<span class="spin-word">自旋</span>。</h1>
+      <p class="hero-lead">电子不只会流动，它还携带微小的“内禀磁针”。自旋电子学利用电子自旋及其磁矩存储、传递和处理信息——让记忆更持久、传感更灵敏、计算更节能。</p>
+      <div class="hero-actions">
+        <a href="#basics" class="btn btn-primary">从 0 开始理解自旋 ↓</a>
+        <a href="#lab" class="btn btn-ghost">亲手操作磁隧道结</a>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><b class="cyan">1/2</b><span>电子自旋量子数 s</span></div>
+        <div class="hero-stat"><b class="pink">2007</b><span>巨磁阻获诺贝尔物理学奖</span></div>
+        <div class="hero-stat"><b>ns 级</b><span>典型磁化翻转时间尺度</span></div>
+      </div>
+    </div>
+
+    <div class="card bloch-card">
+      <div class="instrument-bar">
+        <span class="mono">BLOCH SPHERE · 布洛赫球</span>
+        <span class="tag live"><i class="dot-live"></i> 实时进动</span>
+      </div>
+      <canvas id="blochCanvas" aria-label="可交互布洛赫球，拖动可旋转视角"></canvas>
+      <div class="bloch-controls">
+        <div class="slider-row"><span>外加磁场 B（沿 +z 轴）</span><b id="bFieldVal">0.35 T</b></div>
+        <input type="range" id="bFieldSlider" min="0.05" max="2" step="0.01" value="0.35" aria-label="外加磁场强度">
+        <div class="chip-row" role="group" aria-label="量子态预设">
+          <button class="chip state-btn" data-theta="0">|0⟩ 自旋向上</button>
+          <button class="chip state-btn active" data-theta="1.5708">叠加态 θ=90°</button>
+          <button class="chip state-btn" data-theta="3.14159">|1⟩ 自旋向下</button>
+        </div>
+        <div class="bloch-readouts">
+          <div><small>拉莫尔频率 f_L</small><b id="larmorFreq">9.81 GHz</b></div>
+          <div><small>极角 θ</small><b id="thetaReadout">90°</b></div>
+          <div><small>方位角 φ</small><b id="phiReadout">0°</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 认识自旋 ===== -->
+<section class="section" id="basics">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">01 · Fundamentals</div><h2>自旋不是“转圈”，<br>而是电子的内禀属性。</h2></div>
+      <p>就像电荷和质量一样，自旋是电子与生俱来的量子性质。它可以简单理解为一枚极微小的磁针：在磁场中，自旋倾向于特定取向，也只有特定的量子化状态。</p>
+    </div>
+
+    <div class="basics-grid">
+      <div class="card prose-card">
+        <h3>一枚“量子小磁针”</h3>
+        <p>电子的自旋量子数 <span class="mono cyan">s = 1/2</span>。沿任意方向测量其自旋投影，只会得到 <span class="mono cyan">+ħ/2</span>（自旋向上 ↑）或 <span class="mono pink">−ħ/2</span>（自旋向下 ↓）两种结果，没有中间值。</p>
+        <p>自旋伴随着轨道磁矩之外的<strong style="color:var(--text)">自旋磁矩</strong>。在外磁场 <span class="mono">B</span> 中，磁矩受磁力矩作用而绕磁场方向进动，正如陀螺在重力场中的进动。</p>
+        <div class="formula-box">μ<sub>s</sub> = −g<sub>s</sub> μ<sub>B</sub> S / ħ　　f<sub>L</sub> = (g μ<sub>B</sub> / h) · B
+          <small>电子 g 因子 g<sub>s</sub> ≈ 2.0023；玻尔磁子 μ<sub>B</sub> ≈ 9.274 × 10<sup>−24</sup> J/T；拉莫尔频率 f<sub>L</sub> ≈ 28.0 GHz/T × B。</small>
+        </div>
+        <div class="callout-note"><span>⚠️</span><span><strong>常见误区：</strong>把自旋想象成带电小球在自转，会推出超光速等荒谬结论。自旋是相对论量子力学的内禀自由度，用算符和波函数描述更准确。</span></div>
+      </div>
+
+      <div class="card sg-card">
+        <div class="sg-head">
+          <h3>经典验证：斯特恩–盖拉赫实验</h3>
+          <span class="tag">1922</span>
+        </div>
+        <svg id="sgSvg" viewBox="0 0 600 330" role="img" aria-label="斯特恩盖拉赫实验示意图">
+          <defs>
+            <linearGradient id="nGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5d8f" stop-opacity=".85"/><stop offset="1" stop-color="#ff5d8f" stop-opacity=".12"/></linearGradient>
+            <linearGradient id="sGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69a7ff" stop-opacity=".12"/><stop offset="1" stop-color="#69a7ff" stop-opacity=".85"/></linearGradient>
+          </defs>
+          <!-- 炉与准直 -->
+          <rect x="28" y="130" width="74" height="70" rx="10" fill="#16243c" stroke="#3b4f70"/>
+          <text x="65" y="160" fill="#edf4ff" font-size="12" text-anchor="middle">银原子炉</text>
+          <text x="65" y="180" fill="#9aaac5" font-size="11" text-anchor="middle">T ≈ 1200 K</text>
+          <rect x="116" y="116" width="10" height="44" fill="#263958"/><rect x="116" y="172" width="10" height="44" fill="#263958"/>
+          <!-- 磁铁 -->
+          <polygon points="250,50 390,50 368,134 272,134" fill="url(#nGrad)" stroke="#ff5d8f" stroke-width="1.5"/>
+          <text x="320" y="92" fill="#ffd6e3" font-size="15" font-weight="600" text-anchor="middle">N 极</text>
+          <polygon points="272,196 368,196 390,280 250,280" fill="url(#sGrad)" stroke="#69a7ff" stroke-width="1.5"/>
+          <text x="320" y="244" fill="#d6e8ff" font-size="15" font-weight="600" text-anchor="middle">S 极</text>
+          <path d="M292 136V188M292 188l-6-10M292 188l6-10M348 188V136M348 136l-6 10M348 136l6 10" stroke="#9aaac5" stroke-width="1.3" fill="none" opacity=".7"/>
+          <text x="430" y="162" fill="#9aaac5" font-size="12">非均匀磁场</text>
+          <text x="430" y="182" fill="#3cead8" font-size="12" class="mono">∇B ≠ 0</text>
+          <!-- 挡板与收集屏 -->
+          <rect x="495" y="40" width="8" height="88" fill="#263958"/><rect x="495" y="204" width="8" height="88" fill="#263958"/>
+          <rect x="540" y="34" width="8" height="262" rx="3" fill="#1b2b45" stroke="#3b4f70"/>
+          <ellipse id="classicBand" cx="540" cy="165" rx="7" ry="76" fill="#ffc15e" opacity="0"/>
+          <ellipse id="spotUp" cx="540" cy="120" rx="7" ry="13" fill="#3cead8"/>
+          <ellipse id="spotDown" cx="540" cy="210" rx="7" ry="13" fill="#ff5d8f"/>
+          <text x="558" y="123" fill="#3cead8" font-size="12">↑ 自旋上</text>
+          <text x="558" y="214" fill="#ff5d8f" font-size="12">↓ 自旋下</text>
+          <!-- 轨迹 -->
+          <path id="beamMain" d="M102 165 L262 165" stroke="#ffc15e" stroke-width="3" fill="none"/>
+          <path id="beamUp" d="M262 165 Q390 165 536 120" stroke="#3cead8" stroke-width="2.5" fill="none"/>
+          <path id="beamDown" d="M262 165 Q390 165 536 210" stroke="#ff5d8f" stroke-width="2.5" fill="none"/>
+          <text x="175" y="152" fill="#ffc15e" font-size="11" text-anchor="middle">原子束</text>
+        </svg>
+        <div class="sg-controls">
+          <div class="slider-row"><span>磁场梯度强度 dB/dz</span><b id="sgGradVal">75%</b></div>
+          <input type="range" id="sgGradSlider" min="0" max="100" value="75" aria-label="斯特恩盖拉赫磁场梯度">
+          <p class="muted" style="font-size:12px;margin-top:10px">1922 年实验直接证明：原子束在非均匀磁场中分裂成<strong style="color:var(--text)">离散的束</strong>，而非连续展开，揭示了空间量子化。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="triple-cards">
+      <div class="card mini-card">
+        <div class="icon-badge" style="background:rgba(105,167,255,.12);color:var(--blue)">Q</div>
+        <h4>传统微电子：用电荷</h4>
+        <p>晶体管开关依赖电子电荷的通断。尺寸逼近纳米极限时，漏电、功耗和静电隧穿成为瓶颈。</p>
+      </div>
+      <div class="card mini-card">
+        <div class="icon-badge" style="background:rgba(60,234,216,.12);color:var(--cyan)">S</div>
+        <h4>自旋电子学：用磁矩</h4>
+        <p>磁矩方向天然可以“断电保持”，用自旋向上/向下代表 0/1，兼具非易失与高耐久特性。</p>
+      </div>
+      <div class="card mini-card">
+        <div class="icon-badge" style="background:rgba(255,93,143,.12);color:var(--pink)">L·S</div>
+        <h4>桥梁：自旋轨道耦合</h4>
+        <p>相对论效应把电子的轨道运动与自旋耦合起来，使纯电流也能高效操控磁矩（SHE、SOT、自旋注入）。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 核心效应 ===== -->
+<section class="section" id="effects">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">02 · Core Phenomena</div><h2>四种效应，<br>读懂自旋电子学的骨架。</h2></div>
+      <p>自旋与电荷的相互转换，既能把“磁”变成“电信号”（读出），也能把“电流”变成“力矩”（写入）。点击左侧切换效应。</p>
+    </div>
+
+    <div class="effect-shell">
+      <div class="effect-tabs" role="tablist" aria-label="自旋电子学效应">
+        <button class="effect-tab active" data-effect="gmr" role="tab" aria-selected="true">
+          <span class="num">EFFECT 01</span><strong>巨磁电阻 GMR</strong><small>金属多层膜中的自旋相关散射</small>
+        </button>
+        <button class="effect-tab" data-effect="tmr" role="tab" aria-selected="false">
+          <span class="num">EFFECT 02</span><strong>隧穿磁电阻 TMR</strong><small>电子穿越绝缘势垒的量子隧穿</small>
+        </button>
+        <button class="effect-tab" data-effect="stt" role="tab" aria-selected="false">
+          <span class="num">EFFECT 03</span><strong>自旋转移矩 STT</strong><small>自旋极化电流直接翻转磁矩</small>
+        </button>
+        <button class="effect-tab" data-effect="she" role="tab" aria-selected="false">
+          <span class="num">EFFECT 04</span><strong>自旋霍尔 / 自旋轨道矩</strong><small>重金属中电荷流与自旋流横向转换</small>
+        </button>
+      </div>
+
+      <div class="card effect-stage">
+        <!-- GMR -->
+        <div class="effect-panel" id="panel-gmr" role="tabpanel">
+          <div class="effect-panel-head">
+            <div><h3>巨磁电阻（GMR）</h3><p>1988 年由费尔（Albert Fert）和格林贝格（Peter Grünberg）团队分别发现。外磁场改变相邻铁磁层的相对取向，电阻随之显著变化。</p></div>
+            <span class="tag live">硬盘读出磁头的革命</span>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 720 290" aria-label="GMR 多层膜结构图">
+              <!-- 导电箭头 -->
+              <!-- 左：平行 -->
+              <text x="185" y="28" fill="#3cead8" font-size="14" font-weight="600" text-anchor="middle">平行组态 P → 低电阻 R_P</text>
+              <rect x="65" y="55" width="240" height="48" rx="6" fill="#16394a" stroke="#3cead8" stroke-opacity=".5"/>
+              <rect x="65" y="110" width="240" height="28" rx="4" fill="#222b3b" stroke="#3b4f70"/>
+              <rect x="65" y="145" width="240" height="48" rx="6" fill="#16394a" stroke="#3cead8" stroke-opacity=".5"/>
+              <g stroke="#3cead8" stroke-width="3" fill="none" marker-end="url(#arrCyan)"><path d="M145 90V68"/><path d="M185 90V68"/><path d="M225 90V68"/><path d="M145 182v-22"/><path d="M185 182v-22"/><path d="M225 182v-22"/></g>
+              <text x="185" y="129" fill="#9aaac5" font-size="11" text-anchor="middle" class="mono">非磁性金属层 Cu（~2 nm）</text>
+              <path d="M60 122H20M330 122h40" stroke="#3cead8" stroke-width="2" marker-end="url(#arrCyan)"/>
+              <text x="185" y="226" fill="#9aaac5" font-size="12" text-anchor="middle">多数自旋通道几乎不被散射</text>
+              <text x="185" y="250" fill="#edf4ff" font-size="13" text-anchor="middle">两种自旋像并联的低阻+高阻通道</text>
+
+              <!-- 右：反平行 -->
+              <text x="535" y="28" fill="#ff5d8f" font-size="14" font-weight="600" text-anchor="middle">反平行组态 AP → 高电阻 R_AP</text>
+              <rect x="415" y="55" width="240" height="48" rx="6" fill="#3b1c2e" stroke="#ff5d8f" stroke-opacity=".5"/>
+              <rect x="415" y="110" width="240" height="28" rx="4" fill="#222b3b" stroke="#3b4f70"/>
+              <rect x="415" y="145" width="240" height="48" rx="6" fill="#16394a" stroke="#3cead8" stroke-opacity=".5"/>
+              <g stroke="#ff5d8f" stroke-width="3" fill="none" marker-end="url(#arrPink)"><path d="M495 68v22"/><path d="M535 68v22"/><path d="M575 68v22"/></g>
+              <g stroke="#3cead8" stroke-width="3" fill="none" marker-end="url(#arrCyan)"><path d="M495 182v-22"/><path d="M535 182v-22"/><path d="M575 182v-22"/></g>
+              <text x="535" y="129" fill="#9aaac5" font-size="11" text-anchor="middle" class="mono">Cu spacer</text>
+              <text x="535" y="226" fill="#9aaac5" font-size="12" text-anchor="middle">两类自旋分别在上下层遭遇强散射</text>
+              <text x="535" y="250" fill="#edf4ff" font-size="13" text-anchor="middle">如同串联高阻，电阻显著上升</text>
+            </svg>
+          </div>
+          <div class="effect-facts">
+            <div class="fact-box"><small>典型结构</small><b>Fe/Cr、Co/Cu 多层膜 · 自旋阀</b></div>
+            <div class="fact-box"><small>物理机制</small><b>两电流模型 · 自旋相关散射</b></div>
+            <div class="fact-box"><small>代表应用</small><b>硬盘磁头 · 磁传感器</b></div>
+          </div>
+          <p class="effect-explain">可以把自旋向上和向下看成两条并行的“导电通道”。平行时，一条通道极度畅通、另一条受阻，总电阻低；反平行时，两条通道都有一半路程受阻，总电阻升高。1990 年代 GMR 磁头让硬盘存储密度在短短十余年间提升了上百倍。</p>
+        </div>
+
+        <!-- TMR -->
+        <div class="effect-panel" id="panel-tmr" role="tabpanel" hidden>
+          <div class="effect-panel-head">
+            <div><h3>隧穿磁电阻（TMR）</h3><p>把两层铁磁金属之间的导体换成约 1–2 nm 的绝缘势垒（如 MgO），电子靠量子隧穿穿过势垒，磁电阻比往往比金属 GMR 更高。</p></div>
+            <span class="tag live">现代磁存储核心：磁隧道结 MTJ</span>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 720 290" aria-label="磁隧道结 MTJ 结构图">
+              <!-- 左侧层状结构 -->
+              <text x="205" y="26" fill="#9aaac5" font-size="12" text-anchor="middle">磁隧道结（MTJ）三明治结构</text>
+              <rect x="85" y="46" width="240" height="26" rx="4" fill="#25354d"/><text x="338" y="64" fill="#9aaac5" font-size="11">顶电极</text>
+              <rect x="85" y="76" width="240" height="62" rx="6" fill="#16394a" stroke="#3cead8" stroke-opacity=".55"/>
+              <text x="205" y="103" fill="#edf4ff" font-size="12" text-anchor="middle">参考层（固定磁化）</text>
+              <g stroke="#3cead8" stroke-width="2.5" marker-end="url(#arrCyan)"><path d="M165 128v-26"/><path d="M205 128v-26"/><path d="M245 128v-26"/></g>
+              <rect x="85" y="145" width="240" height="13" fill="#ffc15e" fill-opacity=".8"/>
+              <text x="338" y="156" fill="#ffc15e" font-size="11">MgO 绝缘势垒（~1.2 nm）</text>
+              <rect x="85" y="165" width="240" height="62" rx="6" fill="#3b1c2e" stroke="#ff5d8f" stroke-opacity=".55"/>
+              <text x="205" y="192" fill="#edf4ff" font-size="12" text-anchor="middle">自由层（磁化可翻转）</text>
+              <g stroke="#ff5d8f" stroke-width="2.5" marker-end="url(#arrPink)"><path d="M165 176v26"/><path d="M205 176v26"/><path d="M245 176v26"/></g>
+              <rect x="85" y="231" width="240" height="26" rx="4" fill="#25354d"/><text x="338" y="249" fill="#9aaac5" font-size="11">底电极</text>
+              <!-- 右侧 Julliere 模型 -->
+              <rect x="420" y="56" width="270" height="190" rx="14" fill="#0e182a" stroke="#263854"/>
+              <text x="555" y="84" fill="#3cead8" font-size="12" class="mono" text-anchor="middle">JULLIÈRE 模型（零温简化）</text>
+              <text x="555" y="122" fill="#edf4ff" font-size="20" class="mono" text-anchor="middle">TMR = 2P² / (1 − P²)</text>
+              <text x="555" y="156" fill="#9aaac5" font-size="12" text-anchor="middle">P：铁磁层费米面处的自旋极化率</text>
+              <text x="555" y="188" fill="#ff5d8f" font-size="13" text-anchor="middle">P = 0.7 → TMR ≈ 192%</text>
+              <text x="555" y="214" fill="#9aaac5" font-size="11" text-anchor="middle">实际器件还受热涨落与偏压影响</text>
+            </svg>
+          </div>
+          <div class="effect-facts">
+            <div class="fact-box"><small>势垒材料</small><b>MgO 结晶势垒（相干隧穿）</b></div>
+            <div class="fact-box"><small>典型 TMR</small><b>约 100%–300%+（视结构与偏压）</b></div>
+            <div class="fact-box"><small>代表应用</small><b>STT/SOT-MRAM · TMR 传感器</b></div>
+          </div>
+          <p class="effect-explain">绝缘体并不是绝对“不通电”：当厚度只有约 1 纳米时，电子波函数可以穿透势垒，这就是量子隧穿。MgO 晶体能带结构对不同对称性的波函数选择性透过，使多数自旋与少数自旋的透射率差异急剧放大。想自己调参数？<a href="#lab" class="cyan" style="border-bottom:1px dashed var(--cyan)">前往下方 TMR 实验室 →</a></p>
+        </div>
+
+        <!-- STT -->
+        <div class="effect-panel" id="panel-stt" role="tabpanel" hidden>
+          <div class="effect-panel-head">
+            <div><h3>自旋转移矩（STT）</h3><p>1996 年 Slonczewski 与 Berger 独立预言：自旋极化电流穿过磁隧道结时，会把角动量转移给自由层磁矩，无需外部磁场就能写入信息。</p></div>
+            <span class="tag">从“用磁场写”到“用电流写”</span>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 720 290" aria-label="STT 自旋转移矩原理图">
+              <!-- 自旋流箭头 -->
+              <g stroke="#3cead8" stroke-width="2.5" opacity=".85" marker-end="url(#arrCyan)">
+                <path d="M120 100H600"/><path d="M120 145H600"/><path d="M120 190H600"/>
+              </g>
+              <text x="130" y="80" fill="#3cead8" font-size="12" class="mono">自旋极化电流 J_s →</text>
+              <rect x="150" y="62" width="105" height="166" rx="10" fill="#16394a" stroke="#3cead8" stroke-opacity=".5"/>
+              <text x="202" y="138" fill="#edf4ff" font-size="13" text-anchor="middle">固定层</text>
+              <text x="202" y="160" fill="#3cead8" font-size="12" text-anchor="middle">自旋过滤 ↑</text>
+              <rect x="285" y="62" width="34" height="166" rx="6" fill="#ffc15e" fill-opacity=".85"/>
+              <text x="302" y="248" fill="#ffc15e" font-size="11" text-anchor="middle">MgO</text>
+              <rect x="350" y="62" width="185" height="166" rx="10" fill="#3b1c2e" stroke="#ff5d8f" stroke-opacity=".55"/>
+              <text x="442" y="95" fill="#edf4ff" font-size="13" text-anchor="middle">自由层磁矩 m</text>
+              <path d="M405 165 Q442 118 482 165" stroke="#ff5d8f" stroke-width="4" fill="none" marker-end="url(#arrPink)"/>
+              <text x="442" y="196" fill="#ffb3c8" font-size="11" text-anchor="middle">力矩 τ_STT 驱动磁化翻转</text>
+              <g transform="translate(618,145) rotate(-90)"><circle r="42" fill="none" stroke="#263854" stroke-dasharray="4 4"/><text x="0" y="5" fill="#ffc15e" font-size="13" text-anchor="middle">τ_STT</text></g>
+            </svg>
+          </div>
+          <div class="effect-facts">
+            <div class="fact-box"><small>电流密度量级</small><b>约 10⁶–10⁷ A/cm²（临界值视器件）</b></div>
+            <div class="fact-box"><small>核心优点</small><b>写入功耗随尺寸缩小而降低</b></div>
+            <div class="fact-box"><small>代表应用</small><b>嵌入式 STT-MRAM</b></div>
+          </div>
+          <div class="formula-box">τ<sub>STT</sub> ∝ J · m × (m × p)
+            <small>J：电流密度；m：自由层磁化方向单位矢量；p：参考层极化方向。反向电流可产生反向力矩。</small>
+          </div>
+          <p class="effect-explain">当自旋极化电子进入自由层时，它的横向自旋角动量被吸收，变成推动自由层磁矩翻转的力矩。因为力矩作用区域就在纳米级磁隧道结内部，尺寸越小，反而越容易实现高效写入。</p>
+        </div>
+
+        <!-- SHE -->
+        <div class="effect-panel" id="panel-she" role="tabpanel" hidden>
+          <div class="effect-panel-head">
+            <div><h3>自旋霍尔效应与自旋轨道力矩（SHE / SOT）</h3><p>在铂（Pt）、钨（W）、钽（Ta）等强自旋轨道耦合的重金属中，沿水平方向通入普通电荷电流，会在垂直方向产生纯自旋流，并从上下表面注入相邻铁磁层。</p></div>
+            <span class="tag live">写入与读取路径解耦</span>
+          </div>
+          <div class="diagram-wrap">
+            <svg viewBox="0 0 720 290" aria-label="自旋霍尔效应示意图">
+              <!-- 铁磁层 -->
+              <rect x="120" y="58" width="480" height="72" rx="10" fill="#3b1c2e" stroke="#ff5d8f" stroke-opacity=".6"/>
+              <text x="360" y="88" fill="#edf4ff" font-size="14" font-weight="600" text-anchor="middle">铁磁层（如 CoFeB）</text>
+              <g stroke="#ff5d8f" stroke-width="3" marker-end="url(#arrPink)"><path d="M320 116V78"/><path d="M360 116V78"/><path d="M400 116V78"/></g>
+              <!-- 自旋流向上 -->
+              <g stroke="#3cead8" stroke-width="3" marker-end="url(#arrCyan)"><path d="M210 158v-24"/><path d="M510 158v-24"/></g>
+              <text x="226" y="147" fill="#3cead8" font-size="11">自旋流 J_s（向上）</text>
+              <!-- 重金属层 -->
+              <rect x="120" y="164" width="480" height="66" rx="10" fill="#182b49" stroke="#69a7ff" stroke-opacity=".65"/>
+              <g stroke="#69a7ff" stroke-width="2.5" marker-end="url(#arrCyan)"><path d="M160 197H250"/><path d="M300 197H390"/><path d="M440 197H530"/></g>
+              <text x="360" y="222" fill="#d6e8ff" font-size="12" text-anchor="middle">重金属层（Pt / W / Ta）· 电荷电流 J_c →</text>
+              <!-- 左右自旋积累 -->
+              <text x="72" y="193" fill="#3cead8" font-size="14" text-anchor="middle">↑↑</text>
+              <text x="648" y="207" fill="#ff5d8f" font-size="14" text-anchor="middle">↓↓</text>
+              <text x="72" y="170" fill="#9aaac5" font-size="10" text-anchor="middle">边缘积累</text>
+              <text x="648" y="170" fill="#9aaac5" font-size="10" text-anchor="middle">边缘积累</text>
+            </svg>
+          </div>
+          <div class="effect-facts">
+            <div class="fact-box"><small>转换效率</small><b>自旋霍尔角 θ_SH（因材料而异）</b></div>
+            <div class="fact-box"><small>结构优势</small><b>无需电流穿过 MgO 势垒</b></div>
+            <div class="fact-box"><small>代表方向</small><b>SOT-MRAM · 磁畴壁与斯格明子驱动</b></div>
+          </div>
+          <p class="effect-explain">STT 需要大电流直接穿过极薄的 MgO 势垒，长期读写可能带来击穿风险。SOT 器件让写电流只在旁边的重金属层流动，通过界面把自旋流注入磁层，读写路径分离，有助于提升耐久性与写入速度。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 交互实验室 ===== -->
+<section class="section lab-section" id="lab">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">03 · Interactive Lab</div><h2>亲手搭一座磁隧道结。</h2></div>
+      <p>旋转自由层磁化方向、改变电子自旋极化率或 MgO 势垒厚度，观察隧穿概率与电阻如何随之改变。</p>
+    </div>
+
+    <div class="lab-grid">
+      <div class="card lab-viewport">
+        <div class="instrument-bar" style="margin-bottom:8px">
+          <span class="mono">MTJ TUNNELING SIMULATOR · 教学简化模型</span>
+          <span class="status-pill" id="statePill"><i class="dot-live"></i><span id="stateText">平行态 P · 低阻</span></span>
+        </div>
+        <canvas id="mtjCanvas" aria-label="磁隧道结自旋隧穿动态模拟"></canvas>
+        <div class="curve-box">
+          <div class="curve-head"><span>电阻–磁化夹角曲线 R(θ)</span><span class="mono">角度 θ : 0° → 180°</span></div>
+          <svg id="mrCurve" viewBox="0 0 560 145" aria-label="电阻随夹角变化曲线">
+            <line x1="46" y1="12" x2="46" y2="118" stroke="#2b3c57"/>
+            <line x1="46" y1="118" x2="540" y2="118" stroke="#2b3c57"/>
+            <text x="36" y="20" fill="#6f809c" font-size="10" text-anchor="end" class="mono">R_AP</text>
+            <text x="36" y="112" fill="#6f809c" font-size="10" text-anchor="end" class="mono">R_P</text>
+            <text x="46" y="134" fill="#6f809c" font-size="10" text-anchor="middle" class="mono">0°</text>
+            <text x="293" y="134" fill="#6f809c" font-size="10" text-anchor="middle" class="mono">90°</text>
+            <text x="540" y="134" fill="#6f809c" font-size="10" text-anchor="middle" class="mono">180°</text>
+            <path id="mrCurvePath" d="" fill="none" stroke="#3cead8" stroke-width="3"/>
+            <line id="curveCursor" x1="46" y1="12" x2="46" y2="118" stroke="#ff5d8f" stroke-dasharray="4 4" opacity=".8"/>
+            <circle id="curveDot" cx="46" cy="90" r="6" fill="#ff5d8f" stroke="#fff" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card lab-controls">
+        <h3>控制台 · MTJ 参数</h3>
+        <p>参考层固定为水平向右（0°），拖动滑块旋转自由层磁化矢量。</p>
+
+        <div class="control-block">
+          <div class="slider-row"><span>磁化夹角 θ</span><b id="thetaVal">35°</b></div>
+          <input type="range" id="thetaSlider" min="0" max="180" step="1" value="35">
+          <div class="range-scale"><span>0° 平行 P</span><span>90°</span><span>180° 反平行 AP</span></div>
+          <div class="chip-row">
+            <button class="chip preset-angle active" data-angle="0">平行态 P</button>
+            <button class="chip preset-angle" data-angle="90">正交 90°</button>
+            <button class="chip preset-angle" data-angle="180">反平行 AP</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="slider-row"><span>自旋极化率 P</span><b id="polVal">0.70</b></div>
+          <input type="range" id="polSlider" min="0.1" max="0.9" step="0.01" value="0.7">
+          <div class="range-scale"><span>0.1（极化弱）</span><span>0.9（高度极化）</span></div>
+        </div>
+
+        <div class="control-block">
+          <div class="slider-row"><span>MgO 势垒厚度 t<sub>ox</sub></span><b id="thickVal">1.20 nm</b></div>
+          <input type="range" id="thickSlider" min="0.8" max="2.2" step="0.02" value="1.2">
+          <div class="range-scale"><span>0.8 nm（易隧穿）</span><span>2.2 nm（高阻）</span></div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card"><small>当前结电阻 R(θ)</small><b id="resOut">—</b></div>
+          <div class="metric-card alt"><small>磁电阻比 MR(θ)</small><b id="mrOut">—</b></div>
+          <div class="metric-card"><small>平行态阻值 R_P</small><b id="rpOut">—</b></div>
+          <div class="metric-card alt"><small>最大 TMR（θ=180°）</small><b id="maxTmrOut">—</b></div>
+        </div>
+
+        <div class="chip-row" style="margin-top:16px">
+          <button class="btn btn-primary" id="writeToggleBtn" style="flex:1;padding:11px 14px">⚡ 注入电流翻转磁化</button>
+          <button class="btn btn-ghost" id="resetLabBtn">重置</button>
+        </div>
+        <p class="model-note">模型说明：采用 Jullière 角依赖电阻模型 R(θ) = R_P·(1+P²)/(1+P²·cosθ)，并用 R_P ∝ exp[2κ(t<sub>ox</sub>−t<sub>ref</sub>)] 近似势垒厚度指数效应。用于直观理解趋势，不替代真实微磁学/输运仿真。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 应用与 MRAM ===== -->
+<section class="section" id="apps">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">04 · Devices &amp; Applications</div><h2>自旋信息，<br>如何变成一块存储芯片？</h2></div>
+      <p>把数百万个磁隧道结排成阵列，再接入 CMOS 晶体管控制写入电流与读取电压，就构成了 MRAM（磁性随机存储器）。</p>
+    </div>
+
+    <div class="apps-layout">
+      <div class="card mram-card">
+        <div class="mram-top">
+          <div><h3>4 × 4 MRAM 阵列演示</h3><p class="muted" style="font-size:13px">点击选择单元，再写入 0（平行低阻）或 1（反平行高阻）。</p></div>
+          <span class="tag live">非易失 · 断电保持</span>
+        </div>
+        <div class="mram-workbench">
+          <div class="mram-array" id="mramArray" aria-label="4乘4 MRAM 存储阵列"></div>
+          <div class="mram-info">
+            <div class="slider-row"><span>选中单元地址</span><b id="mramAddr">(0, 0)</b></div>
+            <div class="mram-readout">
+              <div><span>存储位 m</span><b id="mramBit">0</b></div>
+              <div><span>磁化组态</span><b id="mramState">平行 P</b></div>
+              <div><span>单元电阻</span><b id="mramRes">1.02 kΩ</b></div>
+              <div><span>读出电压差 ΔV</span><b id="mramVolt">0 mV（基准）</b></div>
+            </div>
+            <div class="chip-row">
+              <button class="btn btn-primary" id="write0Btn" style="flex:1;padding:9px 8px">写入 0</button>
+              <button class="btn btn-ghost" id="write1Btn" style="flex:1;padding:9px 8px;border-color:rgba(255,93,143,.4);color:var(--pink)">写入 1</button>
+            </div>
+            <button class="chip" id="randomMramBtn" style="width:100%;margin-top:10px">随机写入整列测试数据</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="app-cards">
+        <div class="card app-card">
+          <span class="maturity m1">已规模商用</span>
+          <h4>硬盘读出磁头与磁传感</h4>
+          <p>GMR/TMR 传感器能把极微弱的磁场变化转化为电压信号，应用于硬盘磁头、汽车位置与角度检测、电流监测和工业无损探伤。</p>
+        </div>
+        <div class="card app-card">
+          <span class="maturity m1">商业化增长中</span>
+          <h4>嵌入式 MRAM</h4>
+          <p>兼具 SRAM 的高速、Flash 的非易失与超高擦写耐久，常用于微控制器嵌入式存储、工业控制、汽车电子与航天抗辐照场景。</p>
+        </div>
+        <div class="card app-card">
+          <span class="maturity m2">快速发展</span>
+          <h4>SOT-MRAM 与高速缓存</h4>
+          <p>利用自旋轨道力矩写入，写入路径与读取路径分离，兼顾高速、低延迟与长寿命，瞄准片上缓存与存算一体。</p>
+        </div>
+        <div class="card app-card">
+          <span class="maturity m3">前沿探索</span>
+          <h4>磁子学与斯格明子</h4>
+          <p>磁子（自旋波量子）可在不移动电荷的情况下传递信息；斯格明子则是拓扑保护的纳米磁结构，有望实现极低功耗逻辑器件。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 时间轴 ===== -->
+<section class="section" id="timeline">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">05 · Milestones</div><h2>从“看见自旋”到“驾驭自旋”。</h2></div>
+      <p>一百多年间，自旋从量子力学里最反直觉的概念之一，成长为信息产业的底层技术。</p>
+    </div>
+    <div class="filter-bar" role="group" aria-label="时间轴分类筛选">
+      <button class="chip tl-filter active" data-filter="all">全部里程碑</button>
+      <button class="chip tl-filter" data-filter="physics">基础物理</button>
+      <button class="chip tl-filter" data-filter="gmr">GMR / TMR 与存储</button>
+      <button class="chip tl-filter" data-filter="modern">自旋力矩与前沿</button>
+    </div>
+    <div class="timeline">
+      <div class="card tl-item" data-cat="physics"><div class="tl-year">1922</div><div class="tl-cat">基础物理</div><h4>斯特恩–盖拉赫实验</h4><p>银原子束在非均匀磁场中分裂为两束，首次直接展示空间量子化，为自旋概念奠定实验基础。</p></div>
+      <div class="card tl-item" data-cat="physics"><div class="tl-year">1925</div><div class="tl-cat">基础物理</div><h4>电子自旋假说提出</h4><p>乌伦贝克与古德斯米特提出电子具有内禀角动量与磁矩；1928 年狄拉克方程自然给出自旋结构。</p></div>
+      <div class="card tl-item" data-cat="gmr"><div class="tl-year">1975</div><div class="tl-cat">磁隧穿理论</div><h4>Jullière 提出隧穿磁电阻模型</h4><p>以铁磁电极费米面自旋极化率解释 Fe/Ge/Co 隧道结中的隧穿磁电阻现象，给出经典 TMR 公式。</p></div>
+      <div class="card tl-item" data-cat="gmr"><div class="tl-year">1988</div><div class="tl-cat">巨磁电阻</div><h4>GMR 被发现</h4><p>Fert 团队与 Grünberg 团队分别独立报道金属多层膜中巨大的磁电阻效应，开启现代自旋电子学。</p></div>
+      <div class="card tl-item" data-cat="gmr"><div class="tl-year">1991</div><div class="tl-cat">自旋阀器件</div><h4>自旋阀（Spin Valve）结构</h4><p>Dieny 等提出利用交换偏置固定一层磁化、另一层自由响应磁场的自旋阀，大幅降低工作磁场并走向实用。</p></div>
+      <div class="card tl-item" data-cat="modern"><div class="tl-year">1996</div><div class="tl-cat">自旋转移矩</div><h4>STT 理论预言</h4><p>Slonczewski 与 Berger 独立预言自旋极化电流可转移角动量并翻转纳米磁体，奠定电流写入型 MRAM 的理论基石。</p></div>
+      <div class="card tl-item" data-cat="gmr"><div class="tl-year">2004–2007</div><div class="tl-cat">MgO 势垒与诺奖</div><h4>室温高 TMR 突破 · 2007 诺贝尔奖</h4><p>高质量 MgO 结晶势垒实现室温大隧穿磁电阻；2007 年 Fert 与 Grünberg 因发现巨磁电阻共同获诺贝尔物理学奖。</p></div>
+      <div class="card tl-item" data-cat="modern"><div class="tl-year">2011–2012</div><div class="tl-cat">自旋轨道力矩</div><h4>SOT 驱动磁化翻转实验突破</h4><p>重金属/铁磁异质结中自旋霍尔效应被用于高效驱动磁化翻转，推动读写分离型 SOT-MRAM 研究。</p></div>
+      <div class="card tl-item" data-cat="modern"><div class="tl-year">至今</div><div class="tl-cat">未来计算</div><h4>自旋计算、磁子学与拓扑自旋结构</h4><p>研究者正探索 SOT 高速存储、自旋波逻辑、神经形态自旋器件以及斯格明子赛道存储等下一代信息范式。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="section" id="faq">
+  <div class="container">
+    <div class="section-head">
+      <div><div class="eyebrow">06 · Q&amp;A &amp; Glossary</div><h2>常见疑问与术语速查。</h2></div>
+      <p>无论是初次接触量子材料，还是准备深入器件工程，这些问题都能帮你快速建立坐标系。</p>
+    </div>
+    <div class="faq-layout">
+      <div>
+        <details class="faq-item" open>
+          <summary>自旋电子器件在断电后真的能保存数据吗？</summary>
+          <div class="faq-body">可以。MRAM 的信息储存在自由层磁矩的方向里，靠磁各向异性势垒维持稳定，而不是靠电容持续充电。只要没有超过热稳定性势垒，断电后磁化方向依然保持，这就是“非易失性”。</div>
+        </details>
+        <details class="faq-item">
+          <summary>自旋电子学与传统微电子是竞争还是共生关系？</summary>
+          <div class="faq-body">目前以共生为主。主流自旋器件仍需 CMOS 晶体管负责选址、驱动和信号放大，磁隧道结提供非易失存储或磁场感知能力。未来也可能出现利用纯自旋流或自旋波计算的新型逻辑架构。</div>
+        </details>
+        <details class="faq-item">
+          <summary>MRAM 会完全取代 DRAM 和 NAND 闪存吗？</summary>
+          <div class="faq-body">短期内更可能是“差异化共存”。MRAM 在写入速度、耐久和非易失性之间取得了优秀平衡，适合嵌入式缓存和工业/汽车场景；但 DRAM 的极高密度与 NAND 的极低每比特成本仍各有优势。</div>
+        </details>
+        <details class="faq-item">
+          <summary>为什么 MgO 势垒层被称为 MTJ 的“心脏”？</summary>
+          <div class="faq-body">MgO 不只是把两个铁磁层绝缘隔开。它的晶格常数与常见铁磁电极（如 CoFeB）匹配，能形成（001）取向晶体，产生“相干隧穿”效应——Δ₁ 对称性的电子波函数透射率远高于其他对称性，从而获得很高的室温 TMR。其厚度哪怕偏差 0.1 nm，电阻也会显著变化。</div>
+        </details>
+        <details class="faq-item">
+          <summary>自旋电子器件怕外部磁场或高温吗？</summary>
+          <div class="faq-body">强外磁场确实可能干扰自由层磁矩或传感器零偏，因此需要参考层钉扎、合成反铁磁参考结构和磁屏蔽设计。高温则会降低磁化强度与 TMR，并通过热扰动降低热稳定性。车规与工业器件需要通过专门材料与结构优化来满足宽温要求。</div>
+        </details>
+      </div>
+
+      <div class="card glossary-card">
+        <h3>术语速查表</h3>
+        <div class="gloss-item"><b>P · 自旋极化率</b><p>费米能级处多数自旋与少数自旋电子态密度（或输运电流）的不对称程度，P=(N↑−N↓)/(N↑+N↓)。</p></div>
+        <div class="gloss-item"><b>λ_sf · 自旋扩散长度</b><p>非磁性导体中自旋积累信息因自旋翻转散射衰减的特征长度，通常从几纳米到数百纳米不等。</p></div>
+        <div class="gloss-item"><b>TMR / GMR</b><p>磁电阻比，通常定义为 (R_AP − R_P) / R_P × 100%，数值越大代表“1”和“0”的电阻信号差异越明显。</p></div>
+        <div class="gloss-item"><b>K_eff · 有效磁各向异性</b><p>决定磁矩偏好方向的能量密度；磁各向异性能量势垒 K_eff·V 与热激发能 k_BT 之比决定数据保持能力。</p></div>
+        <div class="gloss-item"><b>RA 积（电阻面积乘积）</b><p>R_A = R × A，单位常为 Ω·μm²，用于跨尺寸比较 MTJ 阻值；读取时需兼顾热稳定性与隧穿磁电阻窗口。</p></div>
+        <div class="gloss-item"><b>Skyrmion · 斯格明子</b><p>一种具有非平庸拓扑数（拓扑荷）的涡旋状自旋织构，尺寸可达纳米量级，能被较低电流密度驱动。</p></div>
+      </div>
+    </div>
+
+    <div class="card refs-box">
+      <div>
+        <h4 style="font-size:15px;margin-bottom:4px">延伸阅读与权威参考</h4>
+        <p class="muted" style="font-size:12px">想深入原始文献？可以从以下经典来源开始（新标签页打开）。</p>
+      </div>
+      <div class="refs-links">
+        <a href="https://www.nobelprize.org/prizes/physics/2007/summary/" target="_blank" rel="noopener noreferrer">2007 诺贝尔物理学奖 ↗</a>
+        <a href="https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.61.2472" target="_blank" rel="noopener noreferrer">Fert 团队 GMR 原始论文 (PRL, 1988) ↗</a>
+        <a href="https://www.sciencedirect.com/science/article/abs/pii/0304885396900623" target="_blank" rel="noopener noreferrer">Slonczewski STT 论文 (1996) ↗</a>
+        <a href="https://www.ieee.org/" target="_blank" rel="noopener noreferrer">IEEE 磁学学会与器件资料 ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div><strong class="mono" style="color:var(--text)">SPIN·LAB</strong> · 自旋电子学交互指南 — 用浏览器探索量子与磁的世界。</div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span>科普演示 · 模拟参数为教学简化模型</span>
+      <button class="chip" id="shareBtn">分享本站 ↗</button>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (s, p=document) => p.querySelector(s);
+  const $$ = (s, p=document) => Array.from(p.querySelectorAll(s));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function showToast(msg){
+    const t = $('#toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 导航与滚动 ---------- */
+  const topbar = $('#topbar'), navLinks = $('#navLinks'), menuBtn = $('#menuBtn');
+  menuBtn.addEventListener('click', ()=>{
+    const open = navLinks.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+  $$('#navLinks a').forEach(a => a.addEventListener('click', ()=>navLinks.classList.remove('open')));
+
+  const sections = ['basics','effects','lab','apps','timeline','faq'].map(id=>document.getElementById(id));
+  function onScroll(){
+    const y = window.scrollY;
+    topbar.classList.toggle('scrolled', y > 24);
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    $('#progress').style.width = (max > 0 ? (y/max)*100 : 0) + '%';
+    let current = '';
+    sections.forEach(sec => { if(sec && sec.getBoundingClientRect().top < 150) current = sec.id; });
+    $$('#navLinks a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#'+current));
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 布洛赫球 Canvas ---------- */
+  const bc = $('#blochCanvas'), bctx = bc.getContext('2d');
+  let yaw = -0.65, pitch = 0.36, phi = 0.3, theta = Math.PI/2, targetTheta = Math.PI/2;
+  let dragging = false, lastX = 0, lastY = 0;
+  let fieldB = 0.35;
+  const trail = [];
+
+  function resizeCanvas(cv){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(10, Math.round(rect.width * dpr));
+    const h = Math.max(10, Math.round(rect.height * dpr));
+    if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    return {w, h, dpr};
+  }
+
+  bc.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; bc.setPointerCapture(e.pointerId); });
+  bc.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    yaw += (e.clientX - lastX) * 0.008;
+    pitch = clamp(pitch + (e.clientY - lastY) * 0.008, -1.3, 1.3);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  bc.addEventListener('pointerup', ()=>{ dragging = false; });
+  bc.addEventListener('pointercancel', ()=>{ dragging = false; });
+
+  $('#bFieldSlider').addEventListener('input', e => {
+    fieldB = parseFloat(e.target.value);
+    $('#bFieldVal').textContent = fieldB.toFixed(2) + ' T';
+  });
+  $$('.state-btn').forEach(btn => btn.addEventListener('click', ()=>{
+    $$('.state-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    targetTheta = parseFloat(btn.dataset.theta);
+  }));
+
+  function project(v, cx, cy, R){
+    // 绕 z 旋转 yaw，再绕 x 俯仰 pitch
+    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = v.x*cy1 - v.y*sy1, y1 = v.x*sy1 + v.y*cy1, z1 = v.z;
+    const y2 = y1*cp - z1*sp, z2 = y1*sp + z1*cp;
+    const scale = 3.8 / (3.8 - y2*0.45);
+    return {x: cx + x1*R*scale, y: cy - z2*R*scale, depth: y2};
+  }
+
+  function drawBloch(dt, time){
+    const {w, h, dpr} = resizeCanvas(bc);
+    bctx.setTransform(dpr,0,0,dpr,0,0);
+    const W = w/dpr, H = h/dpr, cx = W*0.5, cy = H*0.53, R = Math.min(W,H)*0.33;
+    bctx.clearRect(0,0,W,H);
+
+    theta += (targetTheta - theta) * Math.min(1, dt*6);
+    if(!reduceMotion && !dragging) phi += dt * (0.9 + fieldB*4.2);
+
+    const st = {x: Math.sin(theta)*Math.cos(phi), y: Math.sin(theta)*Math.sin(phi), z: Math.cos(theta)};
+    if(trail.length === 0 || Math.hypot(trail[trail.length-1].x-st.x, trail[trail.length-1].y-st.y, trail[trail.length-1].z-st.z) > 0.012){
+      trail.push({...st});
+      if(trail.length > 95) trail.shift();
+    }
+
+    // 光晕
+    const g = bctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.45);
+    g.addColorStop(0,'rgba(60,234,216,0.10)'); g.addColorStop(0.65,'rgba(60,140,220,0.04)'); g.addColorStop(1,'rgba(60,234,216,0)');
+    bctx.fillStyle = g; bctx.beginPath(); bctx.arc(cx,cy,R*1.45,0,Math.PI*2); bctx.fill();
+
+    // 纬线
+    for(let lat=-60; lat<=60; lat+=30){
+      bctx.beginPath();
+      const lr = lat*Math.PI/180;
+      for(let i=0;i<=80;i++){
+        const a = i/80*Math.PI*2;
+        const p = project({x:Math.cos(lr)*Math.cos(a), y:Math.cos(lr)*Math.sin(a), z:Math.sin(lr)}, cx,cy,R);
+        i ? bctx.lineTo(p.x,p.y) : bctx.moveTo(p.x,p.y);
+      }
+      bctx.strokeStyle = lat===0 ? 'rgba(60,234,216,0.28)' : 'rgba(130,170,225,0.11)';
+      bctx.lineWidth = lat===0 ? 1.4 : 1; bctx.stroke();
+    }
+    // 经线
+    for(let lon=0; lon<180; lon+=30){
+      bctx.beginPath();
+      const lr = lon*Math.PI/180;
+      for(let i=0;i<=80;i++){
+        const a = -Math.PI/2 + i/80*Math.PI*2;
+        const p = project({x:Math.cos(lr)*Math.cos(a), y:Math.cos(lr)*Math.sin(a), z:Math.sin(a)}, cx,cy,R);
+        i ? bctx.lineTo(p.x,p.y) : bctx.moveTo(p.x,p.y);
+      }
+      bctx.strokeStyle = 'rgba(130,170,225,0.11)'; bctx.lineWidth = 1; bctx.stroke();
+    }
+    // 外轮廓
+    bctx.beginPath(); bctx.arc(cx,cy,R,0,Math.PI*2); bctx.strokeStyle='rgba(155,195,240,0.22)'; bctx.lineWidth=1.3; bctx.stroke();
+
+    // 坐标轴
+    const axes = [
+      {v:{x:1.28,y:0,z:0}, label:'x', color:'rgba(150,180,225,.45)'},
+      {v:{x:0,y:1.28,z:0}, label:'y', color:'rgba(150,180,225,.45)'},
+      {v:{x:0,y:0,z:1.32}, label:'|0⟩ +z', color:'#3cead8'},
+      {v:{x:0,y:0,z:-1.28}, label:'|1⟩ −z', color:'#ff5d8f'}
+    ];
+    axes.forEach(ax => {
+      const p0 = project({x:0,y:0,z:0},cx,cy,R), p1 = project(ax.v,cx,cy,R);
+      bctx.beginPath(); bctx.moveTo(p0.x,p0.y); bctx.lineTo(p1.x,p1.y); bctx.strokeStyle=ax.color; bctx.lineWidth=1.2; bctx.stroke();
+      bctx.fillStyle = ax.color; bctx.font = '12px JetBrains Mono, monospace'; bctx.textAlign='center';
+      bctx.fillText(ax.label, p1.x + (ax.v.x>0?10:0), p1.y - (ax.v.z!==0?(ax.v.z>0?8:-14):-8));
+    });
+
+    // 进动尾迹
+    if(trail.length > 1){
+      for(let i=1;i<trail.length;i++){
+        const a = i/trail.length;
+        const p0 = project(trail[i-1],cx,cy,R), p1 = project(trail[i],cx,cy,R);
+        bctx.beginPath(); bctx.moveTo(p0.x,p0.y); bctx.lineTo(p1.x,p1.y);
+        bctx.strokeStyle = 'rgba(60,234,216,'+(a*0.55)+')'; bctx.lineWidth = 1+a*1.6; bctx.stroke();
+      }
+    }
+
+    // 状态矢量投影虚线
+    const origin = project({x:0,y:0,z:0},cx,cy,R), tip = project(st,cx,cy,R);
+    const eqProj = project({x:st.x,y:st.y,z:0},cx,cy,R);
+    bctx.setLineDash([4,4]); bctx.strokeStyle='rgba(255,93,143,.4)'; bctx.lineWidth=1.2;
+    bctx.beginPath(); bctx.moveTo(tip.x,tip.y); bctx.lineTo(eqProj.x,eqProj.y); bctx.stroke();
+    bctx.beginPath(); bctx.moveTo(origin.x,origin.y); bctx.lineTo(eqProj.x,eqProj.y); bctx.stroke();
+    bctx.setLineDash([]);
+
+    // 矢量发光与箭头
+    bctx.shadowColor = '#3cead8'; bctx.shadowBlur = 20;
+    bctx.beginPath(); bctx.moveTo(origin.x,origin.y); bctx.lineTo(tip.x,tip.y); bctx.strokeStyle='#3cead8'; bctx.lineWidth=3.5; bctx.stroke();
+    bctx.shadowBlur = 0;
+    const ang = Math.atan2(tip.y-origin.y, tip.x-origin.x);
+    bctx.fillStyle = '#3cead8';
+    bctx.beginPath();
+    bctx.moveTo(tip.x, tip.y);
+    bctx.lineTo(tip.x - 14*Math.cos(ang-0.42), tip.y - 14*Math.sin(ang-0.42));
+    bctx.lineTo(tip.x - 14*Math.cos(ang+0.42), tip.y - 14*Math.sin(ang+0.42));
+    bctx.closePath(); bctx.fill();
+
+    // 电子态点
+    bctx.fillStyle = '#ff5d8f'; bctx.shadowColor='#ff5d8f'; bctx.shadowBlur=14;
+    bctx.beginPath(); bctx.arc(tip.x,tip.y,4.5,0,Math.PI*2); bctx.fill(); bctx.shadowBlur=0;
+
+    bctx.fillStyle='rgba(154,170,197,.7)'; bctx.font='11px Noto Sans SC, sans-serif'; bctx.textAlign='left';
+    bctx.fillText('↻ 拖动球体可旋转视角', 8, H-8);
+
+    $('#larmorFreq').textContent = (28.025*fieldB).toFixed(2) + ' GHz';
+    $('#thetaReadout').textContent = Math.round(theta*180/Math.PI) + '°';
+    $('#phiReadout').textContent = (Math.round(((phi%(Math.PI*2))*180/Math.PI)+360)%360) + '°';
+  }
+
+  /* ---------- 斯特恩–盖拉赫 ---------- */
+  const sgSlider = $('#sgGradSlider');
+  function updateSG(){
+    const g = parseFloat(sgSlider.value)/100;
+    $('#sgGradVal').textContent = sgSlider.value + '%';
+    const sep = 6 + g*52;
+    $('#spotUp').setAttribute('cy', 165 - sep);
+    $('#spotDown').setAttribute('cy', 165 + sep);
+    $('#beamUp').setAttribute('d', `M262 165 Q405 165 536 ${165-sep}`);
+    $('#beamDown').setAttribute('d', `M262 165 Q405 165 536 ${165+sep}`);
+    $('#spotUp').setAttribute('ry', 8 + g*6);
+    $('#spotDown').setAttribute('ry', 8 + g*6);
+    $('#classicBand').setAttribute('opacity', g < 0.03 ? '0.28' : '0');
+  }
+  sgSlider.addEventListener('input', updateSG); updateSG();
+
+  /* ---------- 核心效应 Tab ---------- */
+  $$('.effect-tab').forEach(tab => tab.addEventListener('click', ()=>{
+    const key = tab.dataset.effect;
+    $$('.effect-tab').forEach(t => { t.classList.toggle('active', t===tab); t.setAttribute('aria-selected', String(t===tab)); });
+    $$('.effect-panel').forEach(p => p.hidden = p.id !== 'panel-'+key);
+  }));
+
+  /* ---------- TMR 实验室 ---------- */
+  const mtjCanvas = $('#mtjCanvas'), mctx = mtjCanvas.getContext('2d');
+  const thetaSlider = $('#thetaSlider'), polSlider = $('#polSlider'), thickSlider = $('#thickSlider');
+  let curTheta = 35, targetLabTheta = null, curP = 0.7, curT = 1.2;
+  let flipAnim = null;
+  const particles = [];
+  const AREA_UM2 = Math.PI * Math.pow(0.05, 2); // 直径100nm，面积约0.007854 μm²
+
+  function calcRes(thetaDeg){
+    const rad = thetaDeg * Math.PI / 180;
+    const rAPUnit = 1.2 * Math.exp(2 * 13 * (curT - 1.2)); // Ω·μm²，参考厚度1.2nm
+    const RP = rAPUnit / AREA_UM2;
+    const R = RP * (1 + curP*curP) / (1 + curP*curP*Math.cos(rad));
+    return {R, RP};
+  }
+  function fmtOhm(r){
+    if(r >= 1e6) return (r/1e6).toFixed(2)+' MΩ';
+    if(r >= 1000) return (r/1000).toFixed(2)+' kΩ';
+    return r.toFixed(0)+' Ω';
+  }
+  function updateLabUI(){
+    thetaSlider.value = curTheta;
+    $('#thetaVal').textContent = Math.round(curTheta) + '°';
+    $('#polVal').textContent = curP.toFixed(2);
+    $('#thickVal').textContent = curT.toFixed(2) + ' nm';
+    const {R, RP} = calcRes(curTheta);
+    const maxR = calcRes(180).R;
+    const mr = (R - RP) / RP * 100;
+    const maxTmr = (maxR - RP) / RP * 100;
+    $('#resOut').textContent = fmtOhm(R);
+    $('#mrOut').textContent = mr.toFixed(1) + '%';
+    $('#rpOut').textContent = fmtOhm(RP);
+    $('#maxTmrOut').textContent = maxTmr.toFixed(1) + '%';
+
+    const pill = $('#statePill');
+    const isP = curTheta < 45, isAP = curTheta > 135;
+    pill.classList.toggle('ap', !isP);
+    $('#stateText').textContent = isP ? '平行态 P · 低阻' : (isAP ? '反平行态 AP · 高阻' : '非共线态 · 中间电阻');
+
+    $$('.preset-angle').forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.angle)-curTheta) < 4));
+
+    // R–θ 曲线
+    const {R: r0} = calcRes(0), r180 = maxR;
+    const yOf = r => 116 - ((r - r0) / Math.max(1e-9,(r180-r0))) * 96;
+    let d = '';
+    for(let a=0;a<=180;a+=3){
+      const x = 46 + (a/180)*494, y = yOf(calcRes(a).R);
+      d += (a===0?'M':'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+    }
+    $('#mrCurvePath').setAttribute('d', d);
+    const cx = 46 + (curTheta/180)*494, cy = yOf(R);
+    $('#curveCursor').setAttribute('x1', cx); $('#curveCursor').setAttribute('x2', cx);
+    $('#curveDot').setAttribute('cx', cx); $('#curveDot').setAttribute('cy', cy);
+  }
+  thetaSlider.addEventListener('input', e => { targetLabTheta = null; flipAnim = null; curTheta = parseFloat(e.target.value); updateLabUI(); });
+  polSlider.addEventListener('input', e => { curP = parseFloat(e.target.value); updateLabUI(); });
+  thickSlider.addEventListener('input', e => { curT = parseFloat(e.target.value); updateLabUI(); });
+  $$('.preset-angle').forEach(btn => btn.addEventListener('click', ()=>{
+    flipAnim = null; targetLabTheta = parseFloat(btn.dataset.angle);
+  }));
+  $('#writeToggleBtn').addEventListener('click', ()=>{
+    const dest = curTheta < 90 ? 180 : 0;
+    flipAnim = {from: curTheta, to: dest, start: performance.now(), dur: 1100};
+    showToast(dest === 180 ? '正在注入正向极化电流：写入反平行态 AP（1）' : '正在注入反向极化电流：写入平行态 P（0）');
+  });
+  $('#resetLabBtn').addEventListener('click', ()=>{
+    curTheta = 35; curP = 0.7; curT = 1.2; targetLabTheta = null; flipAnim = null;
+    polSlider.value = '0.7'; thickSlider.value = '1.2'; updateLabUI();
+  });
+  updateLabUI();
+
+  function initParticle(p){
+    p.xOff = (Math.random()-0.5) * 230;
+    p.y = 165 + Math.random()*55; // 相对中心坐标，从底部电极上方进入
+    p.vy = -(78 + Math.random()*70);
+    p.spinAligned = Math.random() < (0.5 + 0.4*curP); // 自由层极化决定多数/少数自旋比例
+    p.checked = false;
+    p.reflected = false;
+    return p;
+  }
+  for(let i=0;i<54;i++){ const p = initParticle({}); p.y = -140 + Math.random()*310; particles.push(p); }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width){
+    const ang = Math.atan2(y2-y1, x2-x1);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2,y2);
+    ctx.lineTo(x2 - 10*Math.cos(ang-0.45), y2 - 10*Math.sin(ang-0.45));
+    ctx.lineTo(x2 - 10*Math.cos(ang+0.45), y2 - 10*Math.sin(ang+0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawMTJ(dt){
+    const {w,h,dpr} = resizeCanvas(mtjCanvas);
+    mctx.setTransform(dpr,0,0,dpr,0,0);
+    const W = w/dpr, H = h/dpr, cx = W*0.44, cy = H*0.52;
+    mctx.clearRect(0,0,W,H);
+
+    // 背景坐标网格线
+    mctx.strokeStyle = 'rgba(120,160,220,.045)'; mctx.lineWidth = 1;
+    for(let gx=20; gx<W; gx+=28){ mctx.beginPath(); mctx.moveTo(gx,0); mctx.lineTo(gx,H); mctx.stroke(); }
+
+    const stackW = Math.min(260, W*0.50);
+    const stackLeft = cx - stackW/2, stackRight = cx + stackW/2;
+    const thPx = 7 + (curT - 0.8) * 15; // 视觉厚度 7–28 px
+    const topRefY = cy - 88, refH = 56;
+    const barrierY = topRefY + refH;
+    const freeY = barrierY + thPx, freeH = 64;
+    const botElectrodeY = freeY + freeH;
+
+    // 电极
+    mctx.fillStyle = '#1e2d46'; mctx.strokeStyle = '#3b5175'; mctx.lineWidth = 1;
+    mctx.beginPath(); mctx.roundRect(stackLeft-18, topRefY-20, stackW+36, 20, 4); mctx.fill(); mctx.stroke();
+    mctx.beginPath(); mctx.roundRect(stackLeft-18, botElectrodeY, stackW+36, 20, 4); mctx.fill(); mctx.stroke();
+
+    // 参考层与自由层
+    const fg1 = mctx.createLinearGradient(stackLeft,0,stackRight,0);
+    fg1.addColorStop(0,'#12313e'); fg1.addColorStop(1,'#1a4b57');
+    mctx.fillStyle = fg1; mctx.strokeStyle = 'rgba(60,234,216,.45)';
+    mctx.beginPath(); mctx.roundRect(stackLeft, topRefY, stackW, refH, 7); mctx.fill(); mctx.stroke();
+
+    const fg2 = mctx.createLinearGradient(stackLeft,0,stackRight,0);
+    fg2.addColorStop(0,'#341b2c'); fg2.addColorStop(1,'#512139');
+    mctx.fillStyle = fg2; mctx.strokeStyle = 'rgba(255,93,143,.45)';
+    mctx.beginPath(); mctx.roundRect(stackLeft, freeY, stackW, freeH, 7); mctx.fill(); mctx.stroke();
+
+    // MgO 势垒
+    mctx.fillStyle = '#ffc15e';
+    mctx.shadowColor = '#ffc15e'; mctx.shadowBlur = 10;
+    mctx.fillRect(stackLeft, barrierY, stackW, thPx);
+    mctx.shadowBlur = 0;
+
+    // 参考层内磁化箭头（固定向右）
+    for(let i=-1;i<=1;i++){
+      const ax = cx + i*58;
+      drawArrow(mctx, ax-20, topRefY+refH/2+7, ax+20, topRefY+refH/2+7, '#3cead8', 3);
+    }
+    // 自由层内磁化箭头（角度 θ，注意屏幕 y 向下，用 -sin 让正向向上倾斜直观）
+    const rad = curTheta * Math.PI/180;
+    const dx = Math.cos(rad)*26, dy = -Math.sin(rad)*26;
+    for(let i=-1;i<=1;i++){
+      const ax = cx + i*58;
+      drawArrow(mctx, ax-dx, freeY+freeH/2-dy*0.7, ax+dx, freeY+freeH/2+dy*0.7, '#ff5d8f', 3);
+    }
+
+    // 标签
+    mctx.font = '12px Noto Sans SC, sans-serif'; mctx.textAlign = 'left';
+    mctx.fillStyle = '#b8c9e6';
+    mctx.fillText('参考层（固定）', stackRight+14, topRefY+24);
+    mctx.fillStyle = '#ffc15e'; mctx.font = '11px JetBrains Mono, monospace';
+    mctx.fillText('MgO '+curT.toFixed(2)+'nm', stackRight+14, barrierY+thPx/2+4);
+    mctx.fillStyle = '#f3b9ca'; mctx.font = '12px Noto Sans SC, sans-serif';
+    mctx.font = '11px Noto Sans SC, sans-serif';
+    mctx.fillText('自由层 θ='+Math.round(curTheta)+'°', stackRight+14, freeY+freeH/2+4);
+
+    // 电流方向与图例（左侧）
+    const arrowDir = flipAnim ? (flipAnim.to > flipAnim.from ? -1 : 1) : 1;
+    mctx.fillStyle = '#9aaac5'; mctx.font = '11px Noto Sans SC, sans-serif'; mctx.textAlign='center';
+    const lx = Math.max(24, stackLeft*0.42);
+    drawArrow(mctx, lx, cy + (arrowDir>0?55:-55), lx, cy + (arrowDir>0?-55:55), flipAnim ? '#ffc15e' : '#69a7ff', 2.5);
+    mctx.fillStyle = flipAnim ? '#ffc15e' : '#69a7ff';
+    mctx.fillText(flipAnim ? '写入脉冲' : '电荷流', lx, cy+76);
+    mctx.fillText('J', lx, cy+92);
+
+    // 粒子流动（隧穿）：透射概率随自旋与参考层夹角及势垒厚度变化
+    const cosT = Math.cos(rad);
+    const baseTrans = clamp(0.86 * Math.exp(-2.0*(curT-1.2)), 0.06, 0.96);
+    const barrierBottomPy = barrierY + thPx;
+    particles.forEach(p => {
+      p.y += p.vy * dt;
+      let py = cy + p.y;
+      if(py < cy - 165 || py > cy + 210){ initParticle(p); py = cy + p.y; }
+      const x = cx + p.xOff * (stackW/280);
+      if(!p.checked && py < barrierBottomPy + 5){
+        p.checked = true;
+        // 多数自旋平行于自由层：与参考层夹角为 θ；少数自旋反平行于自由层：夹角为 π−θ
+        const tProb = p.spinAligned ? baseTrans*(1+cosT)/2 : baseTrans*(1-cosT)/2;
+        if(Math.random() > tProb){ p.vy = Math.abs(p.vy)*0.62; p.reflected = true; }
+      }
+      const color = p.spinAligned ? '#3cead8' : '#ff5d8f';
+      mctx.globalAlpha = p.reflected ? 0.45 : 0.88;
+      mctx.fillStyle = color; mctx.shadowColor = color; mctx.shadowBlur = p.reflected ? 0 : 8;
+      mctx.beginPath(); mctx.arc(x, py, p.spinAligned ? 2.8 : 2.3, 0, Math.PI*2); mctx.fill();
+      mctx.shadowBlur = 0; mctx.globalAlpha = 1;
+    });
+
+    // 图例
+    mctx.textAlign = 'left'; mctx.font = '11px Noto Sans SC, sans-serif';
+    mctx.fillStyle = '#3cead8'; mctx.fillText('● 多数自旋 ↑', 14, 22);
+    mctx.fillStyle = '#ff5d8f'; mctx.fillText('● 少数自旋 ↓', 114, 22);
+  }
+
+  /* ---------- MRAM 阵列 ---------- */
+  let mram = Array.from({length:16}, (_,i)=> (i%3===1?1:0));
+  let selectedCell = 0;
+  function renderMram(){
+    const wrap = $('#mramArray'); wrap.innerHTML = '';
+    mram.forEach((bit, idx) => {
+      const r = Math.floor(idx/4), c = idx%4;
+      const btn = document.createElement('button');
+      btn.className = 'mram-cell' + (bit ? ' one' : '') + (idx===selectedCell ? ' selected' : '');
+      btn.innerHTML = bit + '<small>'+r+','+c+'</small>';
+      btn.setAttribute('aria-label', `单元 (${r},${c})，存储 ${bit}`);
+      btn.addEventListener('click', ()=>{ selectedCell = idx; renderMram(); });
+      wrap.appendChild(btn);
+    });
+    const bit = mram[selectedCell];
+    const r = Math.floor(selectedCell/4), c = selectedCell%4;
+    $('#mramAddr').textContent = `(${r}, ${c})`;
+    $('#mramBit').textContent = bit;
+    $('#mramBit').style.color = bit ? 'var(--pink)' : 'var(--cyan)';
+    $('#mramState').textContent = bit ? '反平行 AP' : '平行 P';
+    $('#mramRes').textContent = bit ? '2.98 kΩ' : '1.02 kΩ';
+    $('#mramVolt').textContent = bit ? '+186 mV（高阻信号）' : '0 mV（基准）';
+  }
+  function writeSelected(val){
+    mram[selectedCell] = val; renderMram();
+    const cellEl = $$('#mramArray .mram-cell')[selectedCell];
+    if(cellEl) cellEl.classList.add('writing');
+  }
+  $('#write0Btn').addEventListener('click', ()=>writeSelected(0));
+  $('#write1Btn').addEventListener('click', ()=>writeSelected(1));
+  $('#randomMramBtn').addEventListener('click', ()=>{
+    mram = mram.map(()=> Math.random() > 0.5 ? 1 : 0); renderMram();
+    $$('#mramArray .mram-cell').forEach((el,i)=> setTimeout(()=>el.classList.add('writing'), i*25));
+    showToast('已向 4×4 阵列写入一组随机数据');
+  });
+  renderMram();
+
+  /* ---------- 时间轴筛选 ---------- */
+  $$('.tl-filter').forEach(btn => btn.addEventListener('click', ()=>{
+    const f = btn.dataset.filter;
+    $$('.tl-filter').forEach(b=>b.classList.toggle('active', b===btn));
+    $$('.tl-item').forEach(item => item.hidden = f !== 'all' && item.dataset.cat !== f);
+  }));
+
+  /* ---------- 分享 ---------- */
+  $('#shareBtn').addEventListener('click', async ()=>{
+    const url = location.href.split('#')[0];
+    const data = {title: document.title, text: '自旋电子学交互指南：动手玩转自旋与磁隧道结', url};
+    try{
+      if(navigator.share && window.isSecureContext){ await navigator.share(data); return; }
+      if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(url); showToast('网站链接已复制，可直接分享给朋友'); return; }
+      showToast('复制浏览器地址栏中的网址即可分享');
+    }catch(err){ if(err && err.name !== 'AbortError') showToast('复制浏览器地址栏中的网址即可分享'); }
+  });
+
+  /* ---------- 主循环 ---------- */
+  let lastTime = performance.now(), timeGlobal = 0;
+  function loop(now){
+    const dt = Math.min(0.05, (now - lastTime)/1000);
+    lastTime = now; timeGlobal += dt;
+
+    if(flipAnim){
+      const t = clamp((now - flipAnim.start)/flipAnim.dur, 0, 1);
+      const ease = t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+      curTheta = flipAnim.from + (flipAnim.to - flipAnim.from)*ease;
+      if(t >= 1) flipAnim = null;
+      updateLabUI();
+    } else if(targetLabTheta !== null){
+      curTheta += (targetLabTheta - curTheta) * Math.min(1, dt*8);
+      if(Math.abs(targetLabTheta - curTheta) < 0.15){ curTheta = targetLabTheta; targetLabTheta = null; }
+      updateLabUI();
+    }
+
+    drawBloch(dt, timeGlobal);
+    drawMTJ(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
